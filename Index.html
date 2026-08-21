@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rami Score</title>
+
+<style>
+body{
+    font-family:-apple-system,BlinkMacSystemFont,sans-serif;
+    max-width:800px;
+    margin:auto;
+    padding:15px;
+    background:#f3f3f3;
+}
+
+h1,h2{
+    text-align:center;
+}
+
+.card{
+    background:white;
+    margin-bottom:15px;
+    padding:15px;
+    border-radius:12px;
+    box-shadow:0 2px 8px rgba(0,0,0,0.1);
+}
+
+input,select{
+    width:100%;
+    padding:10px;
+    margin:5px 0;
+    border:1px solid #ccc;
+    border-radius:8px;
+    box-sizing:border-box;
+}
+
+button{
+    padding:10px 15px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    background:#007aff;
+    color:white;
+    margin-top:5px;
+}
+
+.danger{
+    background:#dc3545;
+}
+
+.success{
+    background:#28a745;
+}
+
+.player{
+    display:flex;
+    justify-content:space-between;
+    padding:8px;
+    margin:5px 0;
+    background:#f8f8f8;
+    border-radius:6px;
+}
+
+.leader{
+    color:#c99700;
+    font-weight:bold;
+}
+
+.history{
+    padding:8px;
+    border-bottom:1px solid #eee;
+}
+</style>
+
+</head>
+<body>
+
+<h1>🃏 Compteur Rami</h1>
+
+<div class="card">
+    <h2>Joueurs</h2>
+
+    <input id="playerName" placeholder="Nom du joueur">
+
+    <button onclick="addPlayer()">Ajouter</button>
+
+    <div id="players"></div>
+</div>
+
+<div class="card">
+    <h2>Nouvelle manche</h2>
+
+    <div id="roundInputs"></div>
+
+    <label>🏆 Gagnant de la manche</label>
+
+    <select id="roundWinner"></select>
+
+    <button class="success" onclick="saveRound()">
+        Enregistrer la manche
+    </button>
+</div>
+
+<div class="card">
+    <h2>Classement</h2>
+
+    <div id="ranking"></div>
+</div>
+
+<div class="card">
+    <h2>Historique</h2>
+
+    <div id="history"></div>
+</div>
+
+<div class="card">
+    <button class="danger" onclick="resetGame()">
+        Réinitialiser la partie
+    </button>
+</div>
+
+<script>
+
+let game = JSON.parse(
+    localStorage.getItem("ramiGame")
+) || {
+    players:[],
+    history:[]
+};
+
+function saveData(){
+    localStorage.setItem(
+        "ramiGame",
+        JSON.stringify(game)
+    );
+}
+
+function addPlayer(){
+
+    const name =
+        document.getElementById("playerName")
+        .value.trim();
+
+    if(!name) return;
+
+    game.players.push({
+        name:name,
+        score:0,
+        buyBackUsed:false,
+        eliminated:false
+    });
+
+    document.getElementById("playerName").value="";
+
+    saveData();
+    render();
+}
+
+function removePlayer(index){
+
+    if(confirm("Supprimer ce joueur ?")){
+
+        game.players.splice(index,1);
+
+        saveData();
+        render();
+    }
+}
+
+function saveRound(){
+
+    if(game.players.length < 2){
+        alert("Ajoutez au moins 2 joueurs.");
+        return;
+    }
+
+    const winnerPlayerIndex =
+        Number(
+            document
+            .getElementById("roundWinner")
+            .value
+        );
+
+    const winner =
+        activePlayers()[winnerPlayerIndex];
+
+    let roundText=[];
+
+    game.players.forEach((player,index)=>{
+
+        if(player.eliminated) return;
+
+        let pts=
+            Number(
+               document.getElementById(
+               "pts_"+index
+               )?.value
+            ) || 0;
+
+        player.score += pts;
+
+        roundText.push(
+            `${player.name}: +${pts}`
+        );
+    });
+
+    if(winner){
+
+        winner.score -= 5;
+
+        if(winner.score < 0){
+            winner.score = 0;
+        }
+    }
+
+    processBuyBacks();
+
+    game.history.unshift({
+        date:new Date().toLocaleString(),
+        text:roundText.join(" | "),
+        winner:winner ? winner.name : ""
+    });
+
+    saveData();
+    render();
+
+    checkForWinner();
+}
+
+function activePlayers(){
+
+    return game.players.filter(
+        p => !p.eliminated
+    );
+}
+
+function processBuyBacks(){
+
+    game.players.forEach(player=>{
+
+        if(player.eliminated) return;
+
+        if(player.score < 150) return;
+
+        const under150 =
+            game.players.filter(
+                p => !p.eliminated &&
+                    p.score < 150
+            );
+
+        if(under150.length <= 1){
+            return;
+        }
+
+        if(!player.buyBackUsed){
+
+            const highestScore =
+                Math.max(
+                    ...under150.map(
+                        p=>p.score
+                    )
+                );
+
+            player.score = highestScore;
+            player.buyBackUsed = true;
+        }
+        else{
+
+            player.eliminated = true;
+        }
+
+    });
+}
+
+function checkForWinner(){
+
+    const under150 =
+        game.players.filter(
+            p => !p.eliminated &&
+                 p.score < 150
+        );
+
+    if(under150.length === 1){
+
+        alert(
+            "🏆 " +
+            under150[0].name +
+            " remporte la partie avec " +
+            under150[0].score +
+            " points."
+        );
+    }
+}
+
+function renderPlayers(){
+
+    document.getElementById("players").innerHTML =
+    game.players.map((p,i)=>`
+
+        <div class="player">
+
+            <span>${p.name}</span>
+
+            <button
+                class="danger"
+                onclick="removePlayer(${i})">
+
+                ✖
+
+            </button>
+
+        </div>
+
+    `).join("");
+}
+
+function renderInputs(){
+
+    document.getElementById("roundInputs").innerHTML =
+    game.players.map((p,i)=>{
+
+        if(p.eliminated){
+            return "";
+        }
+
+        return `
+        <label>${p.name}</label>
+
+        <input
+            type="number"
+            id="pts_${i}"
+            value="0">
+        `;
+    }).join("");
+}
+
+function renderWinnerSelector(){
+
+    const active = activePlayers();
+
+    document.getElementById(
+        "roundWinner"
+    ).innerHTML =
+    active.map((p,index)=>`
+        <option value="${index}">
+            ${p.name}
+        </option>
+    `).join("");
+}
+
+function renderRanking(){
+
+    const players =
+        [...game.players]
+        .sort((a,b)=>{
+
+            if(a.eliminated && !b.eliminated)
+                return 1;
+
+            if(!a.eliminated && b.eliminated)
+                return -1;
+
+            return a.score - b.score;
+        });
+
+    let html="";
+
+    players.forEach((p,index)=>{
+
+        let status="✅";
+
+        if(p.buyBackUsed){
+            status="🔄";
+        }
+
+        if(p.eliminated){
+            status="❌";
+        }
+
+        let leader="";
+
+        if(index===0 && !p.eliminated){
+            leader=" 🏆";
+        }
+
+        html += `
+
+        <div class="player">
+
+            <span>
+                ${index+1}.
+                ${p.name}
+                ${status}
+                ${leader}
+            </span>
+
+            <strong>
+                ${p.score} pts
+            </strong>
+
+        </div>
+
+        `;
+    });
+
+    document.getElementById("ranking").innerHTML =
+        html;
+}
+
+function renderHistory(){
+
+    document.getElementById("history").innerHTML =
+    game.history.map(item=>`
+
+        <div class="history">
+
+            <strong>
+                Gagnant manche :
+                ${item.winner}
+            </strong>
+
+            <br>
+
+            ${item.text}
+
+        </div>
+
+    `).join("");
+}
+
+function resetGame(){
+
+    if(confirm(
+        "Réinitialiser complètement la partie ?"
+    )){
+
+        game = {
+            players:[],
+            history:[]
+        };
+
+        saveData();
+        render();
+    }
+}
+
+function render(){
+
+    renderPlayers();
+    renderInputs();
+    renderWinnerSelector();
+    renderRanking();
+    renderHistory();
+}
+
+render();
+
+</script>
+
+</body>
+</html>
