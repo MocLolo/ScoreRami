@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Score Rami</title>
+
+<style>
+
+body{
+    font-family:-apple-system,sans-serif;
+    background:#f0f2f5;
+    max-width:700px;
+    margin:auto;
+    padding:15px;
+}
+
+h1,h2{
+    text-align:center;
+}
+
+.card{
+    background:white;
+    padding:15px;
+    margin-bottom:15px;
+    border-radius:12px;
+    box-shadow:0 2px 8px rgba(0,0,0,.1);
+}
+
+input,select{
+    width:100%;
+    box-sizing:border-box;
+    padding:10px;
+    margin:5px 0;
+    border-radius:8px;
+    border:1px solid #ccc;
+}
+
+button{
+    padding:10px 15px;
+    border:none;
+    border-radius:8px;
+    margin-top:5px;
+    cursor:pointer;
+    color:white;
+    background:#007aff;
+}
+
+.success{
+    background:#28a745;
+}
+
+.danger{
+    background:#dc3545;
+}
+
+.player{
+    display:flex;
+    justify-content:space-between;
+    padding:10px;
+    border-radius:8px;
+    margin-bottom:5px;
+}
+
+.green{
+    background:#d4edda;
+}
+
+.orange{
+    background:#fff3cd;
+}
+
+.red{
+    background:#f8d7da;
+}
+
+.leader{
+    font-weight:bold;
+}
+
+.history{
+    border-bottom:1px solid #ddd;
+    padding:8px 0;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>🃏 Score Rami</h1>
+
+<div class="card" id="playerCard">
+
+<h2>Joueurs</h2>
+
+<input
+id="playerName"
+placeholder="Nom du joueur">
+
+<button onclick="addPlayer()">
+Ajouter
+</button>
+
+<div id="players"></div>
+
+<button
+class="success"
+onclick="startGame()">
+Démarrer la partie
+</button>
+
+</div>
+
+
+<div class="card" id="rankingCard">
+
+<h2>Classement</h2>
+
+<div id="ranking"></div>
+
+</div>
+
+
+<div class="card" id="roundCard">
+
+<h2>Nouvelle manche</h2>
+
+<div id="roundInputs"></div>
+
+<label>🏆 Gagnant de la manche</label>
+
+<select id="roundWinner"></select>
+
+<button
+class="success"
+onclick="saveRound()">
+Valider la manche
+</button>
+
+</div>
+
+
+<div class="card" id="historyCard">
+
+<h2>Historique</h2>
+
+<div id="history"></div>
+
+</div>
+
+
+<div class="card">
+
+<button
+class="danger"
+onclick="resetGame()">
+
+Nouvelle partie
+
+</button>
+
+</div>
+
+
+<script>
+
+let game = JSON.parse(
+localStorage.getItem("ramiGame")
+) || {
+
+players:[],
+history:[],
+started:false
+
+};
+
+function saveData(){
+
+localStorage.setItem(
+"ramiGame",
+JSON.stringify(game)
+);
+
+}
+
+function addPlayer(){
+
+let name = document
+.getElementById("playerName")
+.value.trim();
+
+if(!name) return;
+
+game.players.push({
+
+name:name,
+score:0,
+buyBackUsed:false,
+eliminated:false
+
+});
+
+document.getElementById(
+"playerName"
+).value="";
+
+saveData();
+render();
+
+}
+
+function startGame(){
+
+if(game.players.length < 2){
+
+alert(
+"Minimum 2 joueurs."
+);
+
+return;
+}
+
+game.started=true;
+
+saveData();
+render();
+
+}
+
+function activePlayers(){
+
+return game.players.filter(
+p=>!p.eliminated
+);
+
+}
+
+function saveRound(){
+
+const active=activePlayers();
+
+const winnerIndex=
+Number(
+document.getElementById(
+"roundWinner"
+).value
+);
+
+const winner=
+active[winnerIndex];
+
+game.players.forEach(
+(player,index)=>{
+
+if(player.eliminated) return;
+
+let pts =
+Number(
+document.getElementById(
+"pts_"+index
+)?.value
+) || 0;
+
+player.score += pts;
+
+});
+
+if(winner){
+
+winner.score -= 5;
+
+if(winner.score < 0){
+
+winner.score=0;
+
+}
+
+}
+
+processBuyBack();
+
+game.history.unshift({
+
+winner:winner ?
+winner.name :
+"",
+
+date:new Date()
+.toLocaleString(),
+
+scores:
+
+game.players
+.map(p=>
+p.name +
+" : " +
+p.score
+)
+.join(" | ")
+
+});
+
+saveData();
+
+render();
+
+checkWinner();
+
+}
+
+function processBuyBack(){
+
+let under150=
+game.players.filter(
+p=>
+!p.eliminated &&
+p.score <150
+);
+
+if(under150.length<=1){
+
+return;
+
+}
+
+const highestScore=
+Math.max(
+...under150.map(
+p=>p.score
+)
+);
+
+game.players.forEach(
+player=>{
+
+if(player.eliminated)
+return;
+
+if(player.score>=150){
+
+if(player.buyBackUsed){
+
+player.eliminated=true;
+
+}
+else{
+
+player.score=
+highestScore;
+
+player.buyBackUsed=
+true;
+
+}
+
+}
+
+});
+
+}
+
+function checkWinner(){
+
+const under150=
+game.players.filter(
+p=>
+!p.eliminated &&
+p.score<150
+);
+
+if(under150.length===1){
+
+alert(
+"🏆 "
++
+under150[0].name
++
+" gagne la partie avec "
++
+under150[0].score
++
+" points."
+);
+
+}
+
+}
+
+function renderPlayers(){
+
+document.getElementById(
+"players"
+).innerHTML=
+
+game.players.map(
+(p,i)=>`
+
+<div class="player">
+
+<span>${p.name}</span>
+
+<button
+class="danger"
+onclick="
+game.players.splice(${i},1);
+saveData();
+render();
+">
+
+✖
+
+</button>
+
+</div>
+`
+
+).join("");
+
+}
+
+function renderInputs(){
+
+document.getElementById(
+"roundInputs"
+).innerHTML=
+
+game.players.map(
+(p,i)=>
