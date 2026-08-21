@@ -1,431 +1,736 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#176b4d">
+  <title>Score Rami V3.3</title>
+  <style>
+    :root {
+      --green: #176b4d;
+      --green-light: #e7f5ee;
+      --blue: #0a66c2;
+      --red: #b42318;
+      --red-light: #feeceb;
+      --orange: #9a6700;
+      --orange-light: #fff4ce;
+      --grey-50: #f6f7f9;
+      --grey-100: #eceff3;
+      --grey-500: #667085;
+      --grey-900: #101828;
+      --white: #ffffff;
+      --shadow: 0 8px 24px rgba(16, 24, 40, .08);
+    }
 
-<title>Score Rami</title>
+    * { box-sizing: border-box; }
 
-<style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      color: var(--grey-900);
+      background: linear-gradient(180deg, #eaf6f0 0, var(--grey-50) 240px);
+      padding: max(16px, env(safe-area-inset-top)) 14px max(28px, env(safe-area-inset-bottom));
+    }
 
-body{
-    font-family:-apple-system,sans-serif;
-    background:#f0f2f5;
-    max-width:700px;
-    margin:auto;
-    padding:15px;
-}
+    .app { max-width: 720px; margin: 0 auto; }
 
-h1,h2{
-    text-align:center;
-}
+    .app-header { text-align: center; margin: 8px 0 18px; }
+    .app-header h1 { margin: 0; font-size: 2rem; }
+    .app-header p { margin: 6px 0 0; color: var(--grey-500); }
 
-.card{
-    background:white;
-    padding:15px;
-    margin-bottom:15px;
-    border-radius:12px;
-    box-shadow:0 2px 8px rgba(0,0,0,.1);
-}
+    .card {
+      background: var(--white);
+      border: 1px solid rgba(16, 24, 40, .06);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 18px;
+      margin-bottom: 14px;
+    }
 
-input,select{
-    width:100%;
-    box-sizing:border-box;
-    padding:10px;
-    margin:5px 0;
-    border-radius:8px;
-    border:1px solid #ccc;
-}
+    .card h2 { margin: 0 0 14px; font-size: 1.18rem; }
+    .hidden { display: none !important; }
 
-button{
-    padding:10px 15px;
-    border:none;
-    border-radius:8px;
-    margin-top:5px;
-    cursor:pointer;
-    color:white;
-    background:#007aff;
-}
+    .row { display: flex; gap: 10px; align-items: center; }
+    .row > input { flex: 1; }
 
-.success{
-    background:#28a745;
-}
+    input, select, button { font: inherit; }
 
-.danger{
-    background:#dc3545;
-}
+    input, select {
+      width: 100%;
+      min-height: 46px;
+      border: 1px solid #cfd4dc;
+      border-radius: 11px;
+      padding: 10px 12px;
+      background: var(--white);
+      color: var(--grey-900);
+    }
 
-.player{
-    display:flex;
-    justify-content:space-between;
-    padding:10px;
-    border-radius:8px;
-    margin-bottom:5px;
-}
+    input:focus, select:focus {
+      outline: 3px solid rgba(10, 102, 194, .16);
+      border-color: var(--blue);
+    }
 
-.green{
-    background:#d4edda;
-}
+    button {
+      min-height: 44px;
+      border: 0;
+      border-radius: 11px;
+      padding: 10px 15px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--blue);
+      color: var(--white);
+    }
 
-.orange{
-    background:#fff3cd;
-}
+    button:active { transform: translateY(1px); }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    .btn-green { background: var(--green); }
+    .btn-red { background: var(--red); }
+    .btn-grey { background: #475467; }
+    .btn-wide { width: 100%; margin-top: 12px; }
+    .btn-small { min-height: 36px; padding: 7px 10px; }
 
-.red{
-    background:#f8d7da;
-}
+    .setup-player, .ranking-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-top: 8px;
+      background: var(--grey-50);
+    }
 
-.leader{
-    font-weight:bold;
-}
+    .empty-state { color: var(--grey-500); text-align: center; padding: 14px 5px; }
 
-.history{
-    border-bottom:1px solid #ddd;
-    padding:8px 0;
-}
+    .game-banner {
+      border-radius: 14px;
+      padding: 13px 14px;
+      margin-bottom: 14px;
+      background: var(--green-light);
+      color: #075c40;
+      font-weight: 700;
+    }
 
-</style>
+    .game-banner.finished { background: var(--orange-light); color: #714b00; }
 
+    .ranking-item.good { background: var(--green-light); }
+    .ranking-item.warning { background: var(--orange-light); }
+    .ranking-item.eliminated { background: var(--red-light); color: #7a271a; opacity: .82; }
+    .ranking-left { min-width: 0; }
+    .rank-name { font-weight: 800; overflow-wrap: anywhere; }
+    .rank-status { display: block; font-size: .79rem; color: var(--grey-500); margin-top: 2px; }
+    .rank-score { font-size: 1.08rem; font-weight: 850; white-space: nowrap; }
+
+    .score-table { width: 100%; border-collapse: collapse; }
+    .score-table th, .score-table td { padding: 9px 6px; border-bottom: 1px solid var(--grey-100); text-align: left; }
+    .score-table th:last-child, .score-table td:last-child { width: 42%; text-align: right; }
+    .score-table input { width: 110px; max-width: 100%; text-align: right; }
+    .winner-zero { font-weight: 800; color: var(--green); }
+
+    .help { color: var(--grey-500); font-size: .86rem; line-height: 1.45; margin: 9px 0 0; }
+    .winner-line { margin-top: 14px; }
+    .winner-first { margin-top: 0; margin-bottom: 16px; }
+    .winner-line > label:first-child { display: block; font-weight: 750; margin-bottom: 6px; }
+    .dry-rami-option {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin-top: 12px;
+      padding: 11px 12px;
+      border: 1px solid #cfd4dc;
+      border-radius: 11px;
+      background: var(--grey-50);
+      cursor: pointer;
+    }
+    .dry-rami-option input {
+      width: 22px;
+      min-height: 22px;
+      height: 22px;
+      margin: 0;
+      flex: 0 0 auto;
+      accent-color: var(--green);
+    }
+    .dry-rami-option span { display: flex; flex-direction: column; gap: 2px; }
+    .dry-rami-option small { color: var(--grey-500); font-weight: 500; }
+
+    .history-item { padding: 12px 0; border-bottom: 1px solid var(--grey-100); }
+    .history-item:last-child { border-bottom: 0; }
+    .history-title { font-weight: 800; }
+    .history-meta { color: var(--grey-500); font-size: .82rem; margin-top: 2px; }
+    .history-scores { margin-top: 7px; line-height: 1.5; }
+    .history-events { margin-top: 6px; color: #714b00; font-size: .88rem; }
+
+    .actions { display: grid; grid-template-columns: 1fr; gap: 8px; }
+
+    @media (min-width: 560px) {
+      .actions { grid-template-columns: 1fr 1fr; }
+      .app-header h1 { font-size: 2.2rem; }
+    }
+  </style>
 </head>
-
 <body>
-
-<h1>🃏 Score Rami</h1>
-
-<div class="card" id="playerCard">
-
-<h2>Joueurs</h2>
-
-<input
-id="playerName"
-placeholder="Nom du joueur">
-
-<button onclick="addPlayer()">
-Ajouter
-</button>
-
-<div id="players"></div>
-
-<button
-class="success"
-onclick="startGame()">
-Démarrer la partie
-</button>
-
-</div>
-
-
-<div class="card" id="rankingCard">
-
-<h2>Classement</h2>
-
-<div id="ranking"></div>
-
-</div>
-
-
-<div class="card" id="roundCard">
-
-<h2>Nouvelle manche</h2>
-
-<div id="roundInputs"></div>
-
-<label>🏆 Gagnant de la manche</label>
-
-<select id="roundWinner"></select>
-
-<button
-class="success"
-onclick="saveRound()">
-Valider la manche
-</button>
-
-</div>
-
-
-<div class="card" id="historyCard">
-
-<h2>Historique</h2>
-
-<div id="history"></div>
-
-</div>
-
-
-<div class="card">
-
-<button
-class="danger"
-onclick="resetGame()">
-
-Nouvelle partie
-
-</button>
-
-</div>
-
-
-<script>
-
-let game = JSON.parse(
-localStorage.getItem("ramiGame")
-) || {
-
-players:[],
-history:[],
-started:false
-
-};
-
-function saveData(){
-
-localStorage.setItem(
-"ramiGame",
-JSON.stringify(game)
-);
-
-}
-
-function addPlayer(){
-
-let name = document
-.getElementById("playerName")
-.value.trim();
-
-if(!name) return;
-
-game.players.push({
-
-name:name,
-score:0,
-buyBackUsed:false,
-eliminated:false
-
-});
-
-document.getElementById(
-"playerName"
-).value="";
-
-saveData();
-render();
-
-}
-
-function startGame(){
-
-if(game.players.length < 2){
-
-alert(
-"Minimum 2 joueurs."
-);
-
-return;
-}
-
-game.started=true;
-
-saveData();
-render();
-
-}
-
-function activePlayers(){
-
-return game.players.filter(
-p=>!p.eliminated
-);
-
-}
-
-function saveRound(){
-
-const active=activePlayers();
-
-const winnerIndex=
-Number(
-document.getElementById(
-"roundWinner"
-).value
-);
-
-const winner=
-active[winnerIndex];
-
-game.players.forEach(
-(player,index)=>{
-
-if(player.eliminated) return;
-
-let pts =
-Number(
-document.getElementById(
-"pts_"+index
-)?.value
-) || 0;
-
-player.score += pts;
-
-});
-
-if(winner){
-
-winner.score -= 5;
-
-if(winner.score < 0){
-
-winner.score=0;
-
-}
-
-}
-
-processBuyBack();
-
-game.history.unshift({
-
-winner:winner ?
-winner.name :
-"",
-
-date:new Date()
-.toLocaleString(),
-
-scores:
-
-game.players
-.map(p=>
-p.name +
-" : " +
-p.score
-)
-.join(" | ")
-
-});
-
-saveData();
-
-render();
-
-checkWinner();
-
-}
-
-function processBuyBack(){
-
-let under150=
-game.players.filter(
-p=>
-!p.eliminated &&
-p.score <150
-);
-
-if(under150.length<=1){
-
-return;
-
-}
-
-const highestScore=
-Math.max(
-...under150.map(
-p=>p.score
-)
-);
-
-game.players.forEach(
-player=>{
-
-if(player.eliminated)
-return;
-
-if(player.score>=150){
-
-if(player.buyBackUsed){
-
-player.eliminated=true;
-
-}
-else{
-
-player.score=
-highestScore;
-
-player.buyBackUsed=
-true;
-
-}
-
-}
-
-});
-
-}
-
-function checkWinner(){
-
-const under150=
-game.players.filter(
-p=>
-!p.eliminated &&
-p.score<150
-);
-
-if(under150.length===1){
-
-alert(
-"🏆 "
-+
-under150[0].name
-+
-" gagne la partie avec "
-+
-under150[0].score
-+
-" points."
-);
-
-}
-
-}
-
-function renderPlayers(){
-
-document.getElementById(
-"players"
-).innerHTML=
-
-game.players.map(
-(p,i)=>`
-
-<div class="player">
-
-<span>${p.name}</span>
-
-<button
-class="danger"
-onclick="
-game.players.splice(${i},1);
-saveData();
-render();
-">
-
-✖
-
-</button>
-
-</div>
-`
-
-).join("");
-
-}
-
-function renderInputs(){
-
-document.getElementById(
-"roundInputs"
-).innerHTML=
-
-game.players.map(
-(p,i)=>
+  <main class="app">
+    <header class="app-header">
+      <h1>🃏 Score Rami</h1>
+      <p>Compteur de points, rachats et classement</p>
+    </header>
+
+    <section class="card" id="setupCard">
+      <h2>1. Renseigner les joueurs</h2>
+      <div class="row">
+        <input id="playerName" type="text" maxlength="30" autocomplete="off" placeholder="Nom du joueur" aria-label="Nom du joueur">
+        <button id="addPlayerButton" type="button">Ajouter</button>
+      </div>
+      <div id="setupPlayers"></div>
+      <button id="startGameButton" class="btn-green btn-wide" type="button">Démarrer la partie</button>
+      <p class="help">Ajoutez au moins 2 joueurs. Cette zone sera masquée dès le démarrage.</p>
+    </section>
+
+    <div id="gameArea" class="hidden">
+      <div id="gameBanner" class="game-banner">Partie en cours</div>
+
+      <section class="card">
+        <h2>Classement</h2>
+        <div id="ranking"></div>
+      </section>
+
+      <section class="card" id="roundCard">
+        <h2>Nouvelle manche</h2>
+
+        <div class="winner-line winner-first">
+          <label for="roundWinner">🏆 Gagnant de la manche</label>
+          <select id="roundWinner"></select>
+
+          <label class="dry-rami-option" for="dryRami">
+            <input id="dryRami" type="checkbox">
+            <span>
+              <strong>Gagnant par rami sec</strong>
+              <small>Bonus de -10 points au lieu de -5</small>
+            </span>
+          </label>
+
+          <p id="winnerBonusHelp" class="help">Le gagnant marque automatiquement 0 point pour la manche, puis bénéficie d'un bonus de -5 points.</p>
+        </div>
+
+        <table class="score-table">
+          <thead>
+            <tr><th>Joueur</th><th>Points en main</th></tr>
+          </thead>
+          <tbody id="scoreRows"></tbody>
+        </table>
+
+        <button id="saveRoundButton" class="btn-green btn-wide" type="button">Enregistrer la manche</button>
+      </section>
+
+      <section class="card">
+        <h2>Historique</h2>
+        <div id="history"></div>
+      </section>
+    </div>
+
+    <section class="card" id="actionsCard">
+      <div class="actions">
+        <button id="resetButton" class="btn-red" type="button">Réinitialiser la partie</button>
+        <button id="clearScoresButton" class="btn-grey hidden" type="button">Recommencer avec les mêmes joueurs</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    "use strict";
+
+    const STORAGE_KEY = "scoreRamiV3"; // clé conservée pour reprendre une partie existante
+    const LIMIT = 150;
+
+    function newGame() {
+      return {
+        version: "3.3",
+        started: false,
+        finished: false,
+        winnerIds: [],
+        roundNumber: 0,
+        players: [],
+        history: []
+      };
+    }
+
+    function loadGame() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (!saved || !Array.isArray(saved.players)) return newGame();
+        saved.version = "3.3";
+        saved.started = Boolean(saved.started);
+        saved.finished = Boolean(saved.finished);
+        saved.winnerIds = Array.isArray(saved.winnerIds) ? saved.winnerIds : [];
+        saved.roundNumber = Number(saved.roundNumber) || 0;
+        saved.history = Array.isArray(saved.history) ? saved.history : [];
+        saved.players = saved.players.map((p, index) => ({
+          id: p.id || (Date.now().toString(36) + "_" + index),
+          name: String(p.name || "Joueur"),
+          score: Number(p.score) || 0,
+          buyBackUsed: Boolean(p.buyBackUsed),
+          eliminated: Boolean(p.eliminated)
+        }));
+        return saved;
+      } catch (error) {
+        console.error("Sauvegarde illisible :", error);
+        return newGame();
+      }
+    }
+
+    let game = loadGame();
+
+    const $ = (id) => document.getElementById(id);
+
+    function saveGame() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(game));
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function activePlayers() {
+      return game.players.filter((player) => !player.eliminated);
+    }
+
+    function makeId() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    }
+
+    function addPlayer() {
+      if (game.started) return;
+      const input = $("playerName");
+      const name = input.value.trim();
+      if (!name) {
+        alert("Saisissez le nom d’un joueur.");
+        input.focus();
+        return;
+      }
+      if (game.players.some((player) => player.name.toLocaleLowerCase("fr") === name.toLocaleLowerCase("fr"))) {
+        alert("Ce joueur est déjà dans la liste.");
+        input.select();
+        return;
+      }
+      game.players.push({
+        id: makeId(),
+        name,
+        score: 0,
+        buyBackUsed: false,
+        eliminated: false
+      });
+      input.value = "";
+      saveGame();
+      render();
+      input.focus();
+    }
+
+    function removePlayer(id) {
+      if (game.started) return;
+      game.players = game.players.filter((player) => player.id !== id);
+      saveGame();
+      render();
+    }
+
+    function startGame() {
+      if (game.players.length < 2) {
+        alert("Ajoutez au moins 2 joueurs avant de démarrer.");
+        return;
+      }
+      game.started = true;
+      game.finished = false;
+      game.winnerIds = [];
+      saveGame();
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function updateBonusHelp() {
+      const isDryRami = $("dryRami").checked;
+      $("winnerBonusHelp").textContent = isDryRami
+        ? "Le gagnant marque automatiquement 0 point pour la manche, puis bénéficie d'un bonus de -10 points pour le rami sec."
+        : "Le gagnant marque automatiquement 0 point pour la manche, puis bénéficie d'un bonus de -5 points.";
+    }
+
+    function updateWinnerInputs() {
+      const winnerId = $("roundWinner").value;
+      activePlayers().forEach((player) => {
+        const input = $("points_" + player.id);
+        if (!input) return;
+        const isWinner = player.id === winnerId;
+        const wasWinner = input.disabled;
+
+        if (isWinner) {
+          input.value = "0";
+          input.disabled = true;
+        } else {
+          input.disabled = false;
+          // Si le joueur était précédemment sélectionné comme gagnant,
+          // le 0 automatique est retiré pour retrouver un champ vide.
+          if (wasWinner && input.value === "0") input.value = "";
+        }
+
+        input.classList.toggle("winner-zero", isWinner);
+      });
+    }
+
+    function getRoundPoints(winnerId) {
+      const points = {};
+      for (const player of activePlayers()) {
+        if (player.id === winnerId) {
+          points[player.id] = 0;
+          continue;
+        }
+        const input = $("points_" + player.id);
+        const raw = input ? input.value.trim() : "";
+        if (raw === "") {
+          alert("Saisissez les points de " + player.name + ".");
+          input?.focus();
+          return null;
+        }
+        const value = Number(raw);
+        if (!Number.isFinite(value) || value < 0 || !Number.isInteger(value)) {
+          alert("Les points de " + player.name + " doivent être un nombre entier positif ou nul.");
+          input?.focus();
+          return null;
+        }
+        points[player.id] = value;
+      }
+      return points;
+    }
+
+    function declareWinners(players, reason, events) {
+      const winners = players.filter(Boolean);
+      game.finished = true;
+      game.winnerIds = winners.map((player) => player.id);
+      const names = winners.map((player) => player.name).join(" et ");
+      events.push("🏆 " + names + " remporte" + (winners.length > 1 ? "nt" : "") + " la partie. " + reason);
+    }
+
+    function applyRules(events) {
+      // Photo des joueurs actifs au moment où les règles sont appliquées.
+      // L'ordre est important : à plus de 2 joueurs, les rachats sont
+      // traités avant de vérifier si la partie passe ensuite en duel final.
+      let active = activePlayers();
+
+      if (active.length === 0) return;
+
+      if (active.length === 1) {
+        declareWinners(active, "Dernier joueur encore en jeu.", events);
+        return;
+      }
+
+      // DUEL FINAL : si la manche commence avec exactement 2 joueurs actifs,
+      // aucun rachat n'est possible. Le premier joueur à atteindre 150 perd.
+      if (active.length === 2) {
+        const overLimit = active.filter((player) => player.score >= LIMIT);
+
+        if (overLimit.length === 1) {
+          const loser = overLimit[0];
+          const winner = active.find((player) => player.id !== loser.id);
+          loser.eliminated = true;
+          events.push(
+            `❌ ${loser.name} atteint ${loser.score} points. Aucun rachat n'est possible à 2 joueurs.`
+          );
+          declareWinners([winner], "", events);
+        } else if (overLimit.length === 2) {
+          // Cas de sécurité. Avec le gagnant à 0 puis -5, ce cas ne devrait
+          // normalement pas se produire. Le plus petit total est retenu.
+          const minimum = Math.min(...active.map((player) => player.score));
+          const winners = active.filter((player) => player.score === minimum);
+          active
+            .filter((player) => !winners.some((winner) => winner.id === player.id))
+            .forEach((player) => { player.eliminated = true; });
+          declareWinners(
+            winners,
+            "Les deux joueurs ont atteint 150 points ou plus ; le total le plus faible est retenu.",
+            events
+          );
+        }
+        return;
+      }
+
+      // À partir d'ici, il y avait au moins 3 joueurs actifs au début du contrôle.
+      // On calcule les groupes UNE SEULE FOIS, avant toute modification, afin
+      // que plusieurs rachats dans la même manche utilisent le même score.
+      const underLimit = active.filter((player) => player.score < LIMIT);
+      const overLimit = active.filter((player) => player.score >= LIMIT);
+
+      if (overLimit.length === 0) return;
+
+      // Un seul joueur reste sous 150 : cette personne gagne immédiatement.
+      // Les joueurs à 150 ou plus ne peuvent pas se racheter sur l'unique leader.
+      if (underLimit.length === 1) {
+        overLimit.forEach((player) => { player.eliminated = true; });
+        declareWinners(
+          underLimit,
+          "Seul joueur encore sous 150 points.",
+          events
+        );
+        return;
+      }
+
+      // Cas de sécurité si personne ne reste sous 150.
+      if (underLimit.length === 0) {
+        const minimum = Math.min(...active.map((player) => player.score));
+        const winners = active.filter((player) => player.score === minimum);
+        active
+          .filter((player) => !winners.some((winner) => winner.id === player.id))
+          .forEach((player) => { player.eliminated = true; });
+        declareWinners(
+          winners,
+          "Tous les joueurs ont atteint 150 points ou plus ; le total le plus faible est retenu.",
+          events
+        );
+        return;
+      }
+
+      // Il reste au moins 2 joueurs sous 150 : les rachats sont possibles.
+      // Le score de rachat est le PLUS ÉLEVÉ des scores encore sous 150.
+      const buyBackScore = Math.max(...underLimit.map((player) => player.score));
+
+      // Tous les joueurs ayant dépassé 150 sont traités simultanément à partir
+      // du même buyBackScore calculé avant toute modification.
+      overLimit.forEach((player) => {
+        if (player.buyBackUsed) {
+          player.eliminated = true;
+          events.push(
+            `❌ ${player.name} est éliminé après un second passage à 150 points.`
+          );
+        } else {
+          const oldScore = player.score;
+          player.score = buyBackScore;
+          player.buyBackUsed = true;
+          events.push(
+            `🔄 ${player.name} utilise son unique rachat : ${oldScore} → ${buyBackScore} points.`
+          );
+        }
+      });
+
+      // Recalcul uniquement APRÈS tous les rachats et toutes les éliminations.
+      active = activePlayers();
+
+      if (active.length === 1) {
+        declareWinners(active, "Dernier joueur encore en jeu.", events);
+        return;
+      }
+
+      if (active.length === 2) {
+        events.push(
+          "👥 Il reste 2 joueurs : le duel final commence et aucun nouveau rachat n'est désormais possible."
+        );
+      }
+    }
+
+    function saveRound() {
+      if (!game.started || game.finished) return;
+      const winnerId = $("roundWinner").value;
+      const winner = game.players.find((player) => player.id === winnerId && !player.eliminated);
+      if (!winner) {
+        alert("Sélectionnez le gagnant de la manche.");
+        return;
+      }
+
+      const points = getRoundPoints(winnerId);
+      if (!points) return;
+
+      const before = Object.fromEntries(game.players.map((player) => [player.id, player.score]));
+
+      activePlayers().forEach((player) => {
+        player.score += points[player.id];
+      });
+
+      const isDryRami = $("dryRami").checked;
+      const winnerBonus = isDryRami ? -10 : -5;
+      winner.score += winnerBonus;
+
+      const events = [
+        isDryRami
+          ? `🏆 ${winner.name} gagne par rami sec : 0 point en main et bonus de -10 points.`
+          : `🏆 ${winner.name} gagne la manche : 0 point en main et bonus de -5 points.`
+      ];
+      applyRules(events);
+
+      game.roundNumber += 1;
+      game.history.unshift({
+        number: game.roundNumber,
+        date: new Date().toLocaleString("fr-FR"),
+        winnerId,
+        winnerName: winner.name,
+        entries: game.players.map((player) => ({
+          id: player.id,
+          name: player.name,
+          before: before[player.id],
+          roundPoints: player.id === winnerId ? 0 : (points[player.id] ?? null),
+          bonus: player.id === winnerId ? winnerBonus : 0,
+          after: player.score,
+          eliminated: player.eliminated,
+          buyBackUsed: player.buyBackUsed
+        })),
+        events
+      });
+
+      saveGame();
+      render();
+      if (game.finished) {
+        const winnerNames = game.players.filter((player) => game.winnerIds.includes(player.id)).map((player) => player.name).join(" et ");
+        alert("🏆 Partie terminée. " + winnerNames + " gagne la partie !");
+      }
+    }
+
+    function resetGame() {
+      if (!confirm("Réinitialiser complètement la partie et effacer les joueurs ?")) return;
+      game = newGame();
+      saveGame();
+      render();
+      $("playerName").focus();
+    }
+
+    function restartSamePlayers() {
+      if (!confirm("Recommencer une partie avec les mêmes joueurs ?")) return;
+      game = {
+        ...newGame(),
+        started: true,
+        players: game.players.map((player) => ({
+          id: player.id,
+          name: player.name,
+          score: 0,
+          buyBackUsed: false,
+          eliminated: false
+        }))
+      };
+      saveGame();
+      render();
+    }
+
+    function renderSetup() {
+      $("setupPlayers").innerHTML = game.players.length
+        ? game.players.map((player) => `
+            <div class="setup-player">
+              <strong>${escapeHtml(player.name)}</strong>
+              <button class="btn-red btn-small" type="button" data-remove-id="${player.id}" aria-label="Supprimer ${escapeHtml(player.name)}">Supprimer</button>
+            </div>`).join("")
+        : '<div class="empty-state">Aucun joueur ajouté.</div>';
+
+      document.querySelectorAll("[data-remove-id]").forEach((button) => {
+        button.addEventListener("click", () => removePlayer(button.dataset.removeId));
+      });
+    }
+
+    function renderRanking() {
+      const winners = new Set(game.winnerIds);
+      const sorted = [...game.players].sort((a, b) => {
+        if (a.eliminated !== b.eliminated) return a.eliminated ? 1 : -1;
+        if (a.score !== b.score) return a.score - b.score;
+        return a.name.localeCompare(b.name, "fr");
+      });
+
+      $("ranking").innerHTML = sorted.map((player, index) => {
+        const css = player.eliminated ? "eliminated" : player.score >= 100 ? "warning" : "good";
+        let icon = "✅";
+        let status = "En jeu, rachat disponible";
+        if (player.buyBackUsed && !player.eliminated) { icon = "🔄"; status = "En jeu, rachat déjà utilisé"; }
+        if (player.eliminated) { icon = "❌"; status = "Éliminé"; }
+        if (winners.has(player.id)) { icon = "🏆"; status = "Gagnant de la partie"; }
+        const leader = !game.finished && !player.eliminated && index === 0 ? " 🏆" : "";
+        return `
+          <div class="ranking-item ${css}">
+            <div class="ranking-left">
+              <span class="rank-name">${index + 1}. ${escapeHtml(player.name)} ${icon}${leader}</span>
+              <span class="rank-status">${status}</span>
+            </div>
+            <span class="rank-score">${player.score} pts</span>
+          </div>`;
+      }).join("");
+    }
+
+    function renderRoundForm() {
+      const active = activePlayers();
+      const previousWinner = $("roundWinner").value;
+      $("roundWinner").innerHTML = active.map((player) =>
+        `<option value="${player.id}">${escapeHtml(player.name)}</option>`
+      ).join("");
+      if (active.some((player) => player.id === previousWinner)) $("roundWinner").value = previousWinner;
+
+      $("scoreRows").innerHTML = active.map((player) => `
+        <tr>
+          <td><strong>${escapeHtml(player.name)}</strong></td>
+          <td><input id="points_${player.id}" type="number" min="0" step="1" inputmode="numeric" placeholder="Points" aria-label="Points de ${escapeHtml(player.name)}"></td>
+        </tr>`).join("");
+
+      $("dryRami").checked = false;
+      updateWinnerInputs();
+      updateBonusHelp();
+    }
+
+    function renderHistory() {
+      if (!game.history.length) {
+        $("history").innerHTML = '<div class="empty-state">Aucune manche enregistrée.</div>';
+        return;
+      }
+      $("history").innerHTML = game.history.map((round) => {
+        const scores = round.entries.map((entry) => {
+          const movement = entry.bonus < 0 ? `0 ${entry.bonus}` : "+" + entry.roundPoints;
+          return `<div>${escapeHtml(entry.name)} : ${entry.before} ${movement} → <strong>${entry.after} pts</strong></div>`;
+        }).join("");
+        const events = round.events.map((event) => `<div>${escapeHtml(event)}</div>`).join("");
+        return `
+          <article class="history-item">
+            <div class="history-title">Manche ${round.number} · 🏆 ${escapeHtml(round.winnerName)}${round.isDryRami ? " · Rami sec" : ""}</div>
+            <div class="history-meta">${escapeHtml(round.date)}</div>
+            <div class="history-scores">${scores}</div>
+            <div class="history-events">${events}</div>
+          </article>`;
+      }).join("");
+    }
+
+    function renderBanner() {
+      const banner = $("gameBanner");
+      if (game.finished) {
+        const names = game.players.filter((p) => game.winnerIds.includes(p.id)).map((p) => p.name).join(" et ");
+        banner.className = "game-banner finished";
+        banner.textContent = "🏆 Partie terminée : " + names + " gagne" + (game.winnerIds.length > 1 ? "nt" : "") + " la partie";
+      } else {
+        const count = activePlayers().length;
+        banner.className = "game-banner";
+        banner.textContent = count === 2
+          ? "👥 Duel final : aucun rachat possible. Le premier à atteindre 150 points perd."
+          : "Partie en cours · " + count + " joueurs actifs";
+      }
+    }
+
+    function render() {
+      $("setupCard").classList.toggle("hidden", game.started);
+      $("gameArea").classList.toggle("hidden", !game.started);
+      $("roundCard").classList.toggle("hidden", game.finished);
+      $("clearScoresButton").classList.toggle("hidden", !game.started);
+      renderSetup();
+      if (game.started) {
+        renderBanner();
+        renderRanking();
+        renderRoundForm();
+        renderHistory();
+      }
+    }
+
+    $("addPlayerButton").addEventListener("click", addPlayer);
+    $("playerName").addEventListener("keydown", (event) => {
+      if (event.key === "Enter") addPlayer();
+    });
+    $("startGameButton").addEventListener("click", startGame);
+    $("roundWinner").addEventListener("change", updateWinnerInputs);
+    $("dryRami").addEventListener("change", updateBonusHelp);
+    $("saveRoundButton").addEventListener("click", saveRound);
+    $("resetButton").addEventListener("click", resetGame);
+    $("clearScoresButton").addEventListener("click", restartSamePlayers);
+
+    render();
+  </script>
+</body>
+</html>
