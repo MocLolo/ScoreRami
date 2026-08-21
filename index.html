@@ -2,16 +2,18 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Rami Score</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Score Rami</title>
 
 <style>
+
 body{
-    font-family:-apple-system,BlinkMacSystemFont,sans-serif;
-    max-width:800px;
+    font-family:-apple-system,sans-serif;
+    background:#f0f2f5;
+    max-width:700px;
     margin:auto;
     padding:15px;
-    background:#f3f3f3;
 }
 
 h1,h2{
@@ -20,443 +22,410 @@ h1,h2{
 
 .card{
     background:white;
-    margin-bottom:15px;
     padding:15px;
+    margin-bottom:15px;
     border-radius:12px;
-    box-shadow:0 2px 8px rgba(0,0,0,0.1);
+    box-shadow:0 2px 8px rgba(0,0,0,.1);
 }
 
 input,select{
     width:100%;
+    box-sizing:border-box;
     padding:10px;
     margin:5px 0;
-    border:1px solid #ccc;
     border-radius:8px;
-    box-sizing:border-box;
+    border:1px solid #ccc;
 }
 
 button{
     padding:10px 15px;
     border:none;
     border-radius:8px;
-    cursor:pointer;
-    background:#007aff;
-    color:white;
     margin-top:5px;
-}
-
-.danger{
-    background:#dc3545;
+    cursor:pointer;
+    color:white;
+    background:#007aff;
 }
 
 .success{
     background:#28a745;
 }
 
+.danger{
+    background:#dc3545;
+}
+
 .player{
     display:flex;
     justify-content:space-between;
-    padding:8px;
-    margin:5px 0;
-    background:#f8f8f8;
-    border-radius:6px;
+    padding:10px;
+    border-radius:8px;
+    margin-bottom:5px;
+}
+
+.green{
+    background:#d4edda;
+}
+
+.orange{
+    background:#fff3cd;
+}
+
+.red{
+    background:#f8d7da;
 }
 
 .leader{
-    color:#c99700;
     font-weight:bold;
 }
 
 .history{
-    padding:8px;
-    border-bottom:1px solid #eee;
+    border-bottom:1px solid #ddd;
+    padding:8px 0;
 }
+
 </style>
 
 </head>
+
 <body>
 
-<h1>🃏 Compteur Rami</h1>
+<h1>🃏 Score Rami</h1>
 
-<div class="card">
-    <h2>Joueurs</h2>
+<div class="card" id="playerCard">
 
-    <input id="playerName" placeholder="Nom du joueur">
+<h2>Joueurs</h2>
 
-    <button onclick="addPlayer()">Ajouter</button>
+<input
+id="playerName"
+placeholder="Nom du joueur">
 
-    <div id="players"></div>
+<button onclick="addPlayer()">
+Ajouter
+</button>
+
+<div id="players"></div>
+
+<button
+class="success"
+onclick="startGame()">
+Démarrer la partie
+</button>
+
 </div>
 
-<div class="card">
-    <h2>Nouvelle manche</h2>
 
-    <div id="roundInputs"></div>
+<div class="card" id="rankingCard">
 
-    <label>🏆 Gagnant de la manche</label>
+<h2>Classement</h2>
 
-    <select id="roundWinner"></select>
+<div id="ranking"></div>
 
-    <button class="success" onclick="saveRound()">
-        Enregistrer la manche
-    </button>
 </div>
 
-<div class="card">
-    <h2>Classement</h2>
 
-    <div id="ranking"></div>
+<div class="card" id="roundCard">
+
+<h2>Nouvelle manche</h2>
+
+<div id="roundInputs"></div>
+
+<label>🏆 Gagnant de la manche</label>
+
+<select id="roundWinner"></select>
+
+<button
+class="success"
+onclick="saveRound()">
+Valider la manche
+</button>
+
 </div>
 
-<div class="card">
-    <h2>Historique</h2>
 
-    <div id="history"></div>
+<div class="card" id="historyCard">
+
+<h2>Historique</h2>
+
+<div id="history"></div>
+
 </div>
 
+
 <div class="card">
-    <button class="danger" onclick="resetGame()">
-        Réinitialiser la partie
-    </button>
+
+<button
+class="danger"
+onclick="resetGame()">
+
+Nouvelle partie
+
+</button>
+
 </div>
+
 
 <script>
 
 let game = JSON.parse(
-    localStorage.getItem("ramiGame")
+localStorage.getItem("ramiGame")
 ) || {
-    players:[],
-    history:[]
+
+players:[],
+history:[],
+started:false
+
 };
 
 function saveData(){
-    localStorage.setItem(
-        "ramiGame",
-        JSON.stringify(game)
-    );
+
+localStorage.setItem(
+"ramiGame",
+JSON.stringify(game)
+);
+
 }
 
 function addPlayer(){
 
-    const name =
-        document.getElementById("playerName")
-        .value.trim();
+let name = document
+.getElementById("playerName")
+.value.trim();
 
-    if(!name) return;
+if(!name) return;
 
-    game.players.push({
-        name:name,
-        score:0,
-        buyBackUsed:false,
-        eliminated:false
-    });
+game.players.push({
 
-    document.getElementById("playerName").value="";
+name:name,
+score:0,
+buyBackUsed:false,
+eliminated:false
 
-    saveData();
-    render();
+});
+
+document.getElementById(
+"playerName"
+).value="";
+
+saveData();
+render();
+
 }
 
-function removePlayer(index){
+function startGame(){
 
-    if(confirm("Supprimer ce joueur ?")){
+if(game.players.length < 2){
 
-        game.players.splice(index,1);
+alert(
+"Minimum 2 joueurs."
+);
 
-        saveData();
-        render();
-    }
+return;
 }
 
-function saveRound(){
+game.started=true;
 
-    if(game.players.length < 2){
-        alert("Ajoutez au moins 2 joueurs.");
-        return;
-    }
+saveData();
+render();
 
-    const winnerPlayerIndex =
-        Number(
-            document
-            .getElementById("roundWinner")
-            .value
-        );
-
-    const winner =
-        activePlayers()[winnerPlayerIndex];
-
-    let roundText=[];
-
-    game.players.forEach((player,index)=>{
-
-        if(player.eliminated) return;
-
-        let pts=
-            Number(
-               document.getElementById(
-               "pts_"+index
-               )?.value
-            ) || 0;
-
-        player.score += pts;
-
-        roundText.push(
-            `${player.name}: +${pts}`
-        );
-    });
-
-    if(winner){
-
-        winner.score -= 5;
-
-        if(winner.score < 0){
-            winner.score = 0;
-        }
-    }
-
-    processBuyBacks();
-
-    game.history.unshift({
-        date:new Date().toLocaleString(),
-        text:roundText.join(" | "),
-        winner:winner ? winner.name : ""
-    });
-
-    saveData();
-    render();
-
-    checkForWinner();
 }
 
 function activePlayers(){
 
-    return game.players.filter(
-        p => !p.eliminated
-    );
+return game.players.filter(
+p=>!p.eliminated
+);
+
 }
 
-function processBuyBacks(){
+function saveRound(){
 
-    game.players.forEach(player=>{
+const active=activePlayers();
 
-        if(player.eliminated) return;
+const winnerIndex=
+Number(
+document.getElementById(
+"roundWinner"
+).value
+);
 
-        if(player.score < 150) return;
+const winner=
+active[winnerIndex];
 
-        const under150 =
-            game.players.filter(
-                p => !p.eliminated &&
-                    p.score < 150
-            );
+game.players.forEach(
+(player,index)=>{
 
-        if(under150.length <= 1){
-            return;
-        }
+if(player.eliminated) return;
 
-        if(!player.buyBackUsed){
+let pts =
+Number(
+document.getElementById(
+"pts_"+index
+)?.value
+) || 0;
 
-            const highestScore =
-                Math.max(
-                    ...under150.map(
-                        p=>p.score
-                    )
-                );
+player.score += pts;
 
-            player.score = highestScore;
-            player.buyBackUsed = true;
-        }
-        else{
+});
 
-            player.eliminated = true;
-        }
+if(winner){
 
-    });
+winner.score -= 5;
+
+if(winner.score < 0){
+
+winner.score=0;
+
 }
 
-function checkForWinner(){
+}
 
-    const under150 =
-        game.players.filter(
-            p => !p.eliminated &&
-                 p.score < 150
-        );
+processBuyBack();
 
-    if(under150.length === 1){
+game.history.unshift({
 
-        alert(
-            "🏆 " +
-            under150[0].name +
-            " remporte la partie avec " +
-            under150[0].score +
-            " points."
-        );
-    }
+winner:winner ?
+winner.name :
+"",
+
+date:new Date()
+.toLocaleString(),
+
+scores:
+
+game.players
+.map(p=>
+p.name +
+" : " +
+p.score
+)
+.join(" | ")
+
+});
+
+saveData();
+
+render();
+
+checkWinner();
+
+}
+
+function processBuyBack(){
+
+let under150=
+game.players.filter(
+p=>
+!p.eliminated &&
+p.score <150
+);
+
+if(under150.length<=1){
+
+return;
+
+}
+
+const highestScore=
+Math.max(
+...under150.map(
+p=>p.score
+)
+);
+
+game.players.forEach(
+player=>{
+
+if(player.eliminated)
+return;
+
+if(player.score>=150){
+
+if(player.buyBackUsed){
+
+player.eliminated=true;
+
+}
+else{
+
+player.score=
+highestScore;
+
+player.buyBackUsed=
+true;
+
+}
+
+}
+
+});
+
+}
+
+function checkWinner(){
+
+const under150=
+game.players.filter(
+p=>
+!p.eliminated &&
+p.score<150
+);
+
+if(under150.length===1){
+
+alert(
+"🏆 "
++
+under150[0].name
++
+" gagne la partie avec "
++
+under150[0].score
++
+" points."
+);
+
+}
+
 }
 
 function renderPlayers(){
 
-    document.getElementById("players").innerHTML =
-    game.players.map((p,i)=>`
+document.getElementById(
+"players"
+).innerHTML=
 
-        <div class="player">
+game.players.map(
+(p,i)=>`
 
-            <span>${p.name}</span>
+<div class="player">
 
-            <button
-                class="danger"
-                onclick="removePlayer(${i})">
+<span>${p.name}</span>
 
-                ✖
+<button
+class="danger"
+onclick="
+game.players.splice(${i},1);
+saveData();
+render();
+">
 
-            </button>
+✖
 
-        </div>
+</button>
 
-    `).join("");
+</div>
+`
+
+).join("");
+
 }
 
 function renderInputs(){
 
-    document.getElementById("roundInputs").innerHTML =
-    game.players.map((p,i)=>{
+document.getElementById(
+"roundInputs"
+).innerHTML=
 
-        if(p.eliminated){
-            return "";
-        }
-
-        return `
-        <label>${p.name}</label>
-
-        <input
-            type="number"
-            id="pts_${i}"
-            value="0">
-        `;
-    }).join("");
-}
-
-function renderWinnerSelector(){
-
-    const active = activePlayers();
-
-    document.getElementById(
-        "roundWinner"
-    ).innerHTML =
-    active.map((p,index)=>`
-        <option value="${index}">
-            ${p.name}
-        </option>
-    `).join("");
-}
-
-function renderRanking(){
-
-    const players =
-        [...game.players]
-        .sort((a,b)=>{
-
-            if(a.eliminated && !b.eliminated)
-                return 1;
-
-            if(!a.eliminated && b.eliminated)
-                return -1;
-
-            return a.score - b.score;
-        });
-
-    let html="";
-
-    players.forEach((p,index)=>{
-
-        let status="✅";
-
-        if(p.buyBackUsed){
-            status="🔄";
-        }
-
-        if(p.eliminated){
-            status="❌";
-        }
-
-        let leader="";
-
-        if(index===0 && !p.eliminated){
-            leader=" 🏆";
-        }
-
-        html += `
-
-        <div class="player">
-
-            <span>
-                ${index+1}.
-                ${p.name}
-                ${status}
-                ${leader}
-            </span>
-
-            <strong>
-                ${p.score} pts
-            </strong>
-
-        </div>
-
-        `;
-    });
-
-    document.getElementById("ranking").innerHTML =
-        html;
-}
-
-function renderHistory(){
-
-    document.getElementById("history").innerHTML =
-    game.history.map(item=>`
-
-        <div class="history">
-
-            <strong>
-                Gagnant manche :
-                ${item.winner}
-            </strong>
-
-            <br>
-
-            ${item.text}
-
-        </div>
-
-    `).join("");
-}
-
-function resetGame(){
-
-    if(confirm(
-        "Réinitialiser complètement la partie ?"
-    )){
-
-        game = {
-            players:[],
-            history:[]
-        };
-
-        saveData();
-        render();
-    }
-}
-
-function render(){
-
-    renderPlayers();
-    renderInputs();
-    renderWinnerSelector();
-    renderRanking();
-    renderHistory();
-}
-
-render();
-
-</script>
-
-</body>
-</html>
+game.players.map(
+(p,i)=>
